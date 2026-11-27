@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kiwatt</title>
+<meta name="description" content="Kiwatt — la collection de cartes magiques">
+<meta name="theme-color" content="#0b1a10">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-32.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kiwatt">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Crimson+Text:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07120b; --bg2:#0f2416; --gold:#e9c46a; --gold2:#b8862f; --ink:#f4ead2; --muted:#a9b8a6;
+    --card-ratio: 640 / 979;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{
+    font-family:'Crimson Text',Georgia,serif; color:var(--ink);
+    background: radial-gradient(ellipse at 50% -10%, #1d4a2a 0%, var(--bg2) 35%, var(--bg) 75%) fixed;
+    -webkit-tap-highlight-color:transparent;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  /* floating energy particles */
+  #sparks{position:fixed;inset:0;pointer-events:none;z-index:0}
+  header{
+    position:sticky;top:0;z-index:20;
+    display:flex;align-items:center;gap:12px;
+    padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+    background:linear-gradient(#07120bf2,#07120bcc);backdrop-filter:blur(8px);
+    border-bottom:1px solid #e9c46a33;
+  }
+  header img{width:44px;height:44px;border-radius:12px;box-shadow:0 0 18px #7dff8a55}
+  header h1{font-family:'Cinzel',serif;font-weight:800;letter-spacing:.12em;font-size:1.5rem;
+    background:linear-gradient(90deg,#f6dc8f,#c9932e,#f6dc8f);-webkit-background-clip:text;background-clip:text;color:transparent}
+  nav{margin-left:auto;display:flex;gap:6px;background:#ffffff0d;padding:4px;border-radius:999px;border:1px solid #e9c46a33}
+  nav button{font-family:'Cinzel',serif;font-weight:600;font-size:.85rem;color:var(--muted);background:none;border:0;
+    padding:8px 14px;border-radius:999px;cursor:pointer;transition:.2s}
+  nav button.on{background:linear-gradient(#e9c46a,#b8862f);color:#2b1a06}
+  main{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:18px 16px 40px}
+  .view{display:none}.view.on{display:block;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* ---------- Collection ---------- */
+  .filters{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:4px 0 8px}
+  .chip{font-family:'Cinzel',serif;font-size:.8rem;font-weight:600;padding:7px 13px;border-radius:999px;cursor:pointer;
+    color:var(--ink);background:#ffffff0a;border:1px solid #e9c46a40;transition:.2s}
+  .chip.on{border-color:var(--c,#e9c46a);box-shadow:0 0 14px var(--c,#e9c46a);background:#ffffff14}
+  .count{text-align:center;color:var(--muted);font-style:italic;margin-bottom:14px}
+  .team{margin:26px 0 8px}
+  .team h2{font-family:'Cinzel',serif;font-size:1.15rem;letter-spacing:.06em;text-align:center;color:var(--c)}
+  .team p{text-align:center;color:var(--muted);font-style:italic;margin-top:2px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,170px));justify-content:center;gap:16px;margin-top:14px}
+  @media(min-width:700px){.grid{grid-template-columns:repeat(auto-fit,minmax(190px,230px));gap:24px}}
+  .thumb{position:relative;aspect-ratio:var(--card-ratio);cursor:pointer;border:0;background:none;padding:0;
+    transition:transform .25s ease, filter .25s ease;filter:drop-shadow(0 8px 14px #0009)}
+  .thumb:hover{transform:translateY(-6px) scale(1.03);filter:drop-shadow(0 0 16px var(--c)) drop-shadow(0 10px 18px #000a)}
+  .thumb img{width:100%;height:100%;object-fit:contain;display:block}
+  .badge{position:absolute;top:-8px;right:-6px;font-family:'Cinzel',serif;font-size:.68rem;font-weight:800;
+    padding:4px 8px;border-radius:999px;color:#2b1a06;background:linear-gradient(#f6dc8f,#c9932e);box-shadow:0 2px 8px #000a}
+
+  /* ---------- Lightbox ---------- */
+  #lb{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+    background:#020604e6;backdrop-filter:blur(6px)}
+  #lb.on{display:flex;animation:fade .25s}
+  #lb figure{display:flex;flex-direction:column;align-items:center;gap:10px}
+  #lb img{max-height:min(84vh,1000px);max-width:92vw;aspect-ratio:var(--card-ratio);object-fit:contain;
+    filter:drop-shadow(0 0 30px var(--c,#7dff8a88))}
+  #lb figcaption{font-family:'Cinzel',serif;color:var(--muted);font-size:.85rem;letter-spacing:.08em}
+  .lbbtn{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;
+    border:1px solid #e9c46a66;background:#0b1a10cc;color:var(--gold);font-size:1.6rem;cursor:pointer}
+  .lbbtn.prev{left:12px}.lbbtn.next{right:12px}
+  @media(max-width:640px){.lbbtn{display:none!important}}
+  .lbclose{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:42px;height:42px;border-radius:50%;
+    border:1px solid #e9c46a66;background:#0b1a10cc;color:var(--gold);font-size:1.3rem;cursor:pointer}
+
+  /* ---------- Tirage ---------- */
+  .draw-intro{text-align:center;max-width:560px;margin:8px auto 18px}
+  .draw-intro h2{font-family:'Cinzel',serif;color:var(--gold);font-size:1.4rem;letter-spacing:.06em}
+  .draw-intro p{color:var(--muted);font-style:italic;font-size:1.1rem;margin-top:4px}
+  .picker{display:flex;justify-content:center;gap:10px;margin:14px 0}
+  .picker button{width:58px;height:58px;border-radius:50%;font-family:'Cinzel',serif;font-size:1.3rem;font-weight:800;
+    color:var(--ink);background:#ffffff0d;border:2px solid #e9c46a55;cursor:pointer;transition:.2s}
+  .picker button.on{color:#2b1a06;background:radial-gradient(circle at 40% 35%,#c8ff8a,#4fbf4a);border-color:#e9ffb0;
+    box-shadow:0 0 22px #7dff8aaa}
+  .go{display:block;margin:6px auto 0;font-family:'Cinzel',serif;font-weight:800;font-size:1.1rem;letter-spacing:.1em;
+    padding:14px 34px;border-radius:999px;border:0;cursor:pointer;color:#2b1a06;
+    background:linear-gradient(#f6dc8f,#c9932e);box-shadow:0 0 0 2px #2b1a06, 0 0 24px #e9c46a88;transition:.2s}
+  .go:hover{transform:scale(1.04);box-shadow:0 0 0 2px #2b1a06, 0 0 36px #e9c46acc}
+  .go:disabled{opacity:.5;transform:none;cursor:default}
+  .hint{text-align:center;color:var(--muted);font-style:italic;margin-top:14px;min-height:1.4em}
+  .table{display:flex;justify-content:center;align-items:flex-start;gap:clamp(10px,3vw,28px);margin-top:20px;flex-wrap:wrap;perspective:1400px}
+  .slot{width:min(30vw,280px);aspect-ratio:var(--card-ratio);position:relative}
+  .table.n1 .slot{width:min(70vw,340px)}
+  .table.n2 .slot{width:min(44vw,300px)}
+  .flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.2,.8,.2,1);cursor:pointer;
+    animation:deal .55s cubic-bezier(.2,.9,.3,1.2) backwards}
+  @keyframes deal{from{opacity:0;transform:translateY(-60px) rotate(-8deg) scale(.8)}to{opacity:1}}
+  .flip.up{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .face img{width:100%;height:100%;object-fit:contain;display:block}
+  .face.back{filter:drop-shadow(0 10px 18px #000b)}
+  .face.back::after{content:"";position:absolute;inset:6%;border-radius:8%;box-shadow:0 0 30px #7dff8a66;animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 50px #b6ff8acc}}
+  .face.front{transform:rotateY(180deg);filter:drop-shadow(0 0 22px var(--c)) drop-shadow(0 10px 18px #000b)}
+  .burst{position:absolute;inset:-20%;pointer-events:none;border-radius:50%;
+    background:radial-gradient(circle,var(--c) 0%,transparent 60%);opacity:0}
+  .flip.up + .burst{animation:burst .9s ease-out}
+  @keyframes burst{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(1.3)}}
+  .slot .name{position:absolute;left:0;right:0;bottom:-30px;text-align:center;font-family:'Cinzel',serif;font-size:.8rem;
+    color:var(--c);opacity:0;transition:opacity .4s .6s}
+  .slot.revealed .name{opacity:1}
+  footer{position:relative;z-index:1;text-align:center;color:#a9b8a688;font-size:.85rem;padding:10px 0 24px;font-style:italic}
+</style>
+</head>
+<body>
+<canvas id="sparks"></canvas>
+<header>
+  <img src="icons/icon-192.png" alt="">
+  <h1>KIWATT</h1>
+  <nav>
+    <button data-view="collection" class="on">Collection</button>
+    <button data-view="tirage">Tirage</button>
+  </nav>
+</header>
+
+<main>
+  <section id="collection" class="view on">
+    <div class="filters" id="filters"></div>
+    <div class="count" id="count"></div>
+    <div id="teams"></div>
+  </section>
+
+  <section id="tirage" class="view">
+    <div class="draw-intro">
+      <h2>Le Tirage du Destin</h2>
+      <p>Combien de cartes oses-tu réveiller ?</p>
+    </div>
+    <div class="picker" id="picker">
+      <button data-n="1">1</button><button data-n="2">2</button><button data-n="3" class="on">3</button>
+    </div>
+    <button class="go" id="go">Tirer les cartes</button>
+    <div class="hint" id="hint"></div>
+    <div class="table" id="table"></div>
+  </section>
+</main>
+
+<div id="lb" role="dialog" aria-modal="true">
+  <button class="lbclose" aria-label="Fermer">✕</button>
+  <button class="lbbtn prev" aria-label="Précédente">‹</button>
+  <figure><img alt=""><figcaption></figcaption></figure>
+  <button class="lbbtn next" aria-label="Suivante">›</button>
+</div>
+
+<footer>Kiwatt · une collection de cartes magiques</footer>
+
+<script>
+const TEAMS = [
+  {id:'emeraude', name:"Le Clan d'Émeraude",      motto:"Ceux qui jouent… ou qui préparent un sortilège", color:'#7dff8a'},
+  {id:'abysses',  name:"Les Abysses de Cristal",  motto:"Là où la mer se souvient",                    color:'#6fd8ff'},
+  {id:'ecarlate', name:"La Cour Écarlate",        motto:"Chaque cristal murmure un nom",               color:'#ff5a6e'},
+  {id:'crypte',   name:"La Confrérie de la Crypte", motto:"Sept runes s'éteindront…",                 color:'#c07bff'},
+];
+// Pour ajouter une carte : déposer l'image dans /cartes et ajouter une ligne ici.
+const CARDS = [
+  {file:'monka',        name:'Monka',        team:'emeraude', chef:true},
+  {file:'pakkameleon',  name:'Pakkaméléon',  team:'emeraude'},
+  {file:'toukaya',      name:'Toukaya',      team:'emeraude'},
+  {file:'grenouflute',  name:'Grenouflûte',  team:'emeraude'},
+  {file:'orcalys',      name:'Orcalys',      team:'abysses', chef:true},
+  {file:'medusaelle',   name:'Médusaëlle',   team:'abysses'},
+  {file:'hippocryst',   name:'Hippocryst',   team:'abysses'},
+  {file:'raiastra',     name:'Raïastra',     team:'abysses'},
+  {file:'rubellia',     name:'Rubellia',     team:'ecarlate', chef:true},
+  {file:'vulpera',      name:'Vulpéra',      team:'ecarlate'},
+  {file:'salamandrine', name:'Salamandrine', team:'ecarlate'},
+  {file:'scorpourpre',  name:'Scorpourpre',  team:'ecarlate'},
+  {file:'malgrin',      name:'Malgrin',      team:'crypte', chef:true},
+  {file:'cranelot',     name:'Crânelot',     team:'crypte'},
+  {file:'corbeuse',     name:'Corbeuse',     team:'crypte'},
+  {file:'ombrelune',    name:'Ombrelune',    team:'crypte'},
+];
+const teamOf = id => TEAMS.find(t => t.id === id);
+const src = c => `cartes/${c.file}.webp`;
+const $ = s => document.querySelector(s);
+
+/* ---------- Navigation ---------- */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === b.dataset.view));
+  scrollTo({top:0, behavior:'smooth'});
+});
+
+/* ---------- Collection ---------- */
+let filter = 'all', visible = [];
+function renderFilters(){
+  const f = $('#filters');
+  const opts = [{id:'all', name:'Toutes', color:'#e9c46a'}, ...TEAMS];
+  f.innerHTML = '';
+  opts.forEach(t => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (filter === t.id ? ' on' : '');
+    b.style.setProperty('--c', t.color);
+    b.textContent = t.id === 'all' ? 'Toutes' : t.name.replace(/^(Le|La|Les) /, '');
+    b.onclick = () => { filter = t.id; renderFilters(); renderCollection(); };
+    f.appendChild(b);
+  });
+}
+function renderCollection(){
+  const wrap = $('#teams'); wrap.innerHTML = ''; visible = [];
+  const teams = filter === 'all' ? TEAMS : TEAMS.filter(t => t.id === filter);
+  teams.forEach(t => {
+    const cards = CARDS.filter(c => c.team === t.id).sort((a,b) => (b.chef?1:0) - (a.chef?1:0));
+    const sec = document.createElement('section');
+    sec.className = 'team'; sec.style.setProperty('--c', t.color);
+    sec.innerHTML = `<h2>${t.name}</h2><p>${t.motto}</p><div class="grid"></div>`;
+    const grid = sec.querySelector('.grid');
+    cards.forEach(c => {
+      const i = visible.push(c) - 1;
+      const b = document.createElement('button');
+      b.className = 'thumb'; b.style.setProperty('--c', t.color);
+      b.innerHTML = `<img src="${src(c)}" alt="${c.name}" loading="lazy">${c.chef ? '<span class="badge">CHEF</span>' : ''}`;
+      b.onclick = () => openLB(i);
+      grid.appendChild(b);
+    });
+    wrap.appendChild(sec);
+  });
+  $('#count').textContent = `${visible.length} carte${visible.length > 1 ? 's' : ''}`;
+}
+
+/* ---------- Lightbox ---------- */
+let lbList = [], lbI = 0;
+function openLB(i, list = visible){ lbList = list; lbI = i; showLB(); $('#lb').classList.add('on'); }
+function showLB(){
+  const c = lbList[lbI], t = teamOf(c.team);
+  const img = $('#lb img'); img.src = src(c); img.alt = c.name;
+  $('#lb').style.setProperty('--c', t.color + '99');
+  $('#lb figcaption').textContent = `${t.name}${c.chef ? ' · Chef' : ''}  —  ${lbI + 1} / ${lbList.length}`;
+  const multi = lbList.length > 1;
+  $('.lbbtn.prev').style.display = $('.lbbtn.next').style.display = multi ? '' : 'none';
+}
+function step(d){ lbI = (lbI + d + lbList.length) % lbList.length; showLB(); }
+function closeLB(){ $('#lb').classList.remove('on'); }
+$('.lbbtn.prev').onclick = e => { e.stopPropagation(); step(-1); };
+$('.lbbtn.next').onclick = e => { e.stopPropagation(); step(1); };
+$('.lbclose').onclick = closeLB;
+$('#lb').onclick = e => { if (e.target.id === 'lb' || e.target.tagName === 'FIGURE') closeLB(); };
+addEventListener('keydown', e => {
+  if (!$('#lb').classList.contains('on')) return;
+  if (e.key === 'Escape') closeLB();
+  if (e.key === 'ArrowLeft') step(-1);
+  if (e.key === 'ArrowRight') step(1);
+});
+let tx = null;
+$('#lb').addEventListener('touchstart', e => tx = e.touches[0].clientX, {passive:true});
+$('#lb').addEventListener('touchend', e => {
+  if (tx === null || lbList.length < 2) return;
+  const dx = e.changedTouches[0].clientX - tx; tx = null;
+  if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+});
+
+/* ---------- Tirage ---------- */
+let N = 3, drawn = [], revealed = 0;
+document.querySelectorAll('#picker button').forEach(b => b.onclick = () => {
+  N = +b.dataset.n;
+  document.querySelectorAll('#picker button').forEach(x => x.classList.toggle('on', x === b));
+});
+function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+$('#go').onclick = () => {
+  drawn = shuffle(CARDS).slice(0, N); revealed = 0;
+  const table = $('#table'); table.className = 'table n' + N; table.innerHTML = '';
+  drawn.forEach((c, i) => {
+    const t = teamOf(c.team);
+    const slot = document.createElement('div');
+    slot.className = 'slot'; slot.style.setProperty('--c', t.color);
+    slot.innerHTML = `
+      <div class="flip" style="animation-delay:${i * 0.15}s">
+        <div class="face back"><img src="icons/dos.webp" alt="Carte face cachée"></div>
+        <div class="face front"><img src="${src(c)}" alt="${c.name}"></div>
+      </div><div class="burst"></div><div class="name">${t.name}</div>`;
+    const flip = slot.querySelector('.flip');
+    flip.onclick = () => {
+      if (!flip.classList.contains('up')){
+        flip.classList.add('up'); slot.classList.add('revealed'); revealed++;
+        if (navigator.vibrate) navigator.vibrate(30);
+        updateHint();
+      } else openLB(i, drawn);
+    };
+    table.appendChild(slot);
+  });
+  $('#go').textContent = 'Nouveau tirage';
+  updateHint();
+  // preload the fronts so the flip is instant
+  drawn.forEach(c => { const im = new Image(); im.src = src(c); });
+};
+function updateHint(){
+  const left = drawn.length - revealed;
+  $('#hint').textContent = left > 0
+    ? `Touche ${left > 1 ? 'les cartes' : 'la carte'} pour ${left > 1 ? 'les' : 'la'} révéler…`
+    : 'Le destin a parlé. Touche une carte pour la contempler.';
+}
+
+/* ---------- Energy sparks background ---------- */
+(() => {
+  const cv = $('#sparks'), ctx = cv.getContext('2d');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let W, H, P = [];
+  const resize = () => { W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; };
+  resize(); addEventListener('resize', resize);
+  for (let i = 0; i < 40; i++) P.push({x:Math.random(), y:Math.random(), r:Math.random() * 1.8 + .4, v:Math.random() * .0006 + .0002, p:Math.random() * 6.28, g:Math.random() < .7});
+  (function loop(){
+    ctx.clearRect(0, 0, W, H);
+    for (const s of P){
+      s.y -= s.v; s.p += .02; if (s.y < -.02){ s.y = 1.02; s.x = Math.random(); }
+      const a = .35 + .35 * Math.sin(s.p), x = (s.x + Math.sin(s.p * .5) * .01) * W, y = s.y * H, r = s.r * devicePixelRatio;
+      ctx.beginPath(); ctx.arc(x, y, r * 3, 0, 6.28);
+      ctx.fillStyle = s.g ? `rgba(140,255,150,${a * .15})` : `rgba(240,200,110,${a * .15})`; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.28);
+      ctx.fillStyle = s.g ? `rgba(190,255,180,${a})` : `rgba(255,220,140,${a})`; ctx.fill();
+    }
+    requestAnimationFrame(loop);
+  })();
+})();
+
+renderFilters(); renderCollection();
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
