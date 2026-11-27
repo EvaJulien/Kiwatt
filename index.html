@@ -7,8 +7,8 @@
 <meta name="description" content="Kiwatt — la collection de cartes magiques">
 <meta name="theme-color" content="#0b1a10">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icons/icon-32.png">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kiwatt">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -122,7 +122,7 @@
 <body>
 <canvas id="sparks"></canvas>
 <header>
-  <img src="icons/icon-192.png" alt="">
+  <img src="icon-192.png" alt="">
   <h1>KIWATT</h1>
   <nav>
     <button data-view="collection" class="on">Collection</button>
@@ -187,7 +187,7 @@ const CARDS = [
   {file:'ombrelune',    name:'Ombrelune',    team:'crypte'},
 ];
 const teamOf = id => TEAMS.find(t => t.id === id);
-const src = c => `cartes/${c.file}.webp`;
+const src = c => `${c.file}.webp`;
 const $ = s => document.querySelector(s);
 
 /* ---------- Navigation ---------- */
@@ -281,7 +281,7 @@ $('#go').onclick = () => {
     slot.className = 'slot'; slot.style.setProperty('--c', t.color);
     slot.innerHTML = `
       <div class="flip" style="animation-delay:${i * 0.15}s">
-        <div class="face back"><img src="icons/dos.webp" alt="Carte face cachée"></div>
+        <div class="face back"><img src="dos.webp" alt="Carte face cachée"></div>
         <div class="face front"><img src="${src(c)}" alt="${c.name}"></div>
       </div><div class="burst"></div><div class="name">${t.name}</div>`;
     const flip = slot.querySelector('.flip');

@@ -1,24 +1,24 @@
 // Change la version quand tu ajoutes ou modifies des cartes
-const CACHE = 'kiwatt-v1';
+const CACHE = 'kiwatt-v2';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',
-  './icons/icon-32.png', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/dos.webp',
-  "./cartes/corbeuse.webp",
-  "./cartes/cranelot.webp",
-  "./cartes/grenouflute.webp",
-  "./cartes/hippocryst.webp",
-  "./cartes/malgrin.webp",
-  "./cartes/medusaelle.webp",
-  "./cartes/monka.webp",
-  "./cartes/ombrelune.webp",
-  "./cartes/orcalys.webp",
-  "./cartes/pakkameleon.webp",
-  "./cartes/raiastra.webp",
-  "./cartes/rubellia.webp",
-  "./cartes/salamandrine.webp",
-  "./cartes/scorpourpre.webp",
-  "./cartes/toukaya.webp",
-  "./cartes/vulpera.webp",
+  './icon-32.png', './icon-180.png', './icon-192.png', './icon-512.png', './dos.webp',
+  "./corbeuse.webp",
+  "./cranelot.webp",
+  "./grenouflute.webp",
+  "./hippocryst.webp",
+  "./malgrin.webp",
+  "./medusaelle.webp",
+  "./monka.webp",
+  "./ombrelune.webp",
+  "./orcalys.webp",
+  "./pakkameleon.webp",
+  "./raiastra.webp",
+  "./rubellia.webp",
+  "./salamandrine.webp",
+  "./scorpourpre.webp",
+  "./toukaya.webp",
+  "./vulpera.webp",
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
