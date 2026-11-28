@@ -1,44 +1,38 @@
-// Change la version quand tu ajoutes ou modifies des cartes
-const CACHE = 'kiwatt-v2';
-const ASSETS = [
-  './', './index.html', './manifest.webmanifest',
-  './icon-32.png', './icon-180.png', './icon-192.png', './icon-512.png', './dos.webp',
-  "./corbeuse.webp",
-  "./cranelot.webp",
-  "./grenouflute.webp",
-  "./hippocryst.webp",
-  "./malgrin.webp",
-  "./medusaelle.webp",
-  "./monka.webp",
-  "./ombrelune.webp",
-  "./orcalys.webp",
-  "./pakkameleon.webp",
-  "./raiastra.webp",
-  "./rubellia.webp",
-  "./salamandrine.webp",
-  "./scorpourpre.webp",
-  "./toukaya.webp",
-  "./vulpera.webp",
-];
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+/* Service worker Kiwatt : garde l'app disponible hors connexion.
+   Change VERSION à chaque mise à jour (même numéro que APP_VERSION dans index.html et version.json). */
+var VERSION = 'kiwatt-v1.1.0';
+var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-32.png', './icon-180.png', './icon-192.png', './icon-512.png',
+  './dos.webp', './carte-france.webp',
+  './monka.webp', './pakkameleon.webp', './toukaya.webp', './grenouflute.webp',
+  './orcalys.webp', './medusaelle.webp', './hippocryst.webp', './raiastra.webp',
+  './rubellia.webp', './vulpera.webp', './salamandrine.webp', './scorpourpre.webp',
+  './malgrin.webp', './cranelot.webp', './corbeuse.webp', './ombrelune.webp'];
+self.addEventListener('install', function(e){
+  e.waitUntil(caches.open(VERSION).then(function(c){
+    return Promise.all(SHELL.map(function(u){ return c.add(new Request(u, {cache: 'reload'})).catch(function(){}); }));
+  }).then(function(){ return self.skipWaiting(); }));
 });
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+self.addEventListener('activate', function(e){
+  e.waitUntil(caches.keys().then(function(keys){
+    return Promise.all(keys.filter(function(k){ return k !== VERSION; }).map(function(k){ return caches.delete(k); }));
+  }).then(function(){ return self.clients.claim(); }));
 });
-self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  // Page : réseau d'abord (pour voir les mises à jour), cache si hors ligne
-  if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).catch(() => caches.match('./index.html')));
+self.addEventListener('fetch', function(e){
+  var req = e.request; if (req.method !== 'GET') return;
+  var url = new URL(req.url);
+  // Fichiers de l'app : réseau d'abord (pour avoir les mises à jour), cache si hors connexion
+  if (url.origin === location.origin){
+    if (url.pathname.endsWith('version.json')) return;
+    e.respondWith(fetch(req, {cache: 'no-cache'}).then(function(res){
+      if (res && res.ok){ var copy = res.clone(); caches.open(VERSION).then(function(c){ c.put(req, copy); }); }
+      return res;
+    }).catch(function(){ return caches.match(req, {ignoreSearch: true}).then(function(r){ return r || caches.match('./index.html'); }); }));
     return;
   }
-  e.respondWith(
-    caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
-      if (res.ok && new URL(e.request.url).origin === location.origin) {
-        const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy));
-      }
-      return res;
-    }).catch(() => hit))
-  );
+  // Polices Google : cache d'abord
+  if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)){
+    e.respondWith(caches.match(req).then(function(r){
+      return r || fetch(req).then(function(res){ var copy = res.clone(); caches.open(VERSION).then(function(c){ c.put(req, copy); }); return res; });
+    }));
+  }
 });
