@@ -1,6 +1,6 @@
 /* Service worker Kiwatt : garde l'app disponible hors connexion.
    Change VERSION à chaque mise à jour (même numéro que APP_VERSION dans index.html et version.json). */
-var VERSION = 'kiwatt-v1.1.0';
+var VERSION = 'kiwatt-v1.2.0';
 var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-32.png', './icon-180.png', './icon-192.png', './icon-512.png',
   './dos.webp', './carte-france.webp',
   './monka.webp', './pakkameleon.webp', './toukaya.webp', './grenouflute.webp',

@@ -121,6 +121,18 @@
     color:var(--c);opacity:0;transition:opacity .4s .6s}
   .slot.revealed .name{opacity:1}
 
+  .modes{display:flex;justify-content:center;gap:6px;margin:0 auto 14px;background:#ffffff0a;border:1px solid #e9c46a33;border-radius:999px;padding:4px;width:max-content;max-width:100%}
+  .modes button{font-family:'Cinzel',serif;font-weight:600;font-size:.82rem;color:var(--muted);background:none;border:0;padding:9px 14px;border-radius:999px;cursor:pointer}
+  .modes button.on{background:#e9c46a22;color:var(--gold);box-shadow:inset 0 0 0 1px #e9c46a77}
+  .intel{max-width:520px;margin:46px auto 0;text-align:center;padding:18px 20px;border-radius:16px;background:#0b1a10dd;
+    border:1px solid var(--c);box-shadow:0 0 30px color-mix(in srgb,var(--c) 30%,transparent);display:none}
+  .intel.on{display:block;animation:fade .5s}
+  .intel small{font-family:'Cinzel',serif;letter-spacing:.12em;color:var(--muted);font-size:.72rem}
+  .intel h3{font-family:'Cinzel',serif;color:var(--c);font-size:1.35rem;margin:4px 0 8px;letter-spacing:.04em}
+  .intel p{font-size:1.15rem;line-height:1.35}
+  .intel .tip{margin-top:12px;padding-top:12px;border-top:1px solid #ffffff1a;color:var(--muted);font-style:italic}
+  .intel .tip b{font-style:normal;color:var(--gold);font-family:'Cinzel',serif;font-size:.8rem;letter-spacing:.08em;display:block;margin-bottom:2px}
+
   /* ---------- Voyage ---------- */
   nav{flex-wrap:nowrap}
   @media(max-width:480px){header h1{font-size:1.15rem;letter-spacing:.08em} nav button{padding:8px 10px;font-size:.78rem} header img{width:36px;height:36px}}
@@ -204,9 +216,13 @@
   </section>
 
   <section id="tirage" class="view">
+    <div class="modes" id="modes">
+      <button data-m="destin" class="on">Tirage du Destin</button>
+      <button data-m="intel">Tirage des Intelligences</button>
+    </div>
     <div class="draw-intro">
-      <h2>Le Tirage du Destin</h2>
-      <p>Combien de cartes oses-tu réveiller ?</p>
+      <h2 id="dtitle">Le Tirage du Destin</h2>
+      <p id="dsub">Combien de cartes oses-tu réveiller ?</p>
     </div>
     <div class="picker" id="picker">
       <button data-n="1">1</button><button data-n="2">2</button><button data-n="3" class="on">3</button>
@@ -214,6 +230,7 @@
     <button class="go" id="go">Tirer les cartes</button>
     <div class="hint" id="hint"></div>
     <div class="table" id="table"></div>
+    <div class="intel" id="intel"></div>
   </section>
 
   <section id="voyage" class="view">
@@ -255,7 +272,7 @@
 
 <script>
 // À chaque mise à jour : changer la version ici, dans version.json et dans sw.js
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const TEAMS = [
   {id:'emeraude', name:"Le Clan d'Émeraude",      motto:"Ceux qui jouent… ou qui préparent un sortilège", color:'#7dff8a'},
   {id:'abysses',  name:"Les Abysses de Cristal",  motto:"Là où la mer se souvient",                    color:'#6fd8ff'},
@@ -423,9 +440,39 @@ document.querySelectorAll('#picker button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#picker button').forEach(x => x.classList.toggle('on', x === b));
 });
 function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+/* Tirage des Intelligences : 1 carte parmi les 8 gardiens */
+const INTEL = {
+  corbeuse:     {intel:'Intelligence linguistique', desc:"Messagère des secrets, elle sait que chaque mot change le monde. Elle écoute, raconte, et choisit ses paroles avec soin.", tip:"Écris quelques lignes aujourd'hui, ou dis enfin à quelqu'un le mot juste que tu gardes pour toi."},
+  malgrin:      {intel:'Intelligence logico-mathématique', desc:"Maître des runes et des énigmes, il voit les schémas cachés et compte toujours un coup d'avance… jusqu'à la huitième rune.", tip:"Prends un problème qui te tracasse et découpe-le en petites étapes. Chaque énigme a sa logique."},
+  raiastra:     {intel:'Intelligence spatiale', desc:"Ses ailes portent une carte des étoiles. Elle visualise les chemins, s'oriente dans l'immensité et trouve la route vers la surface.", tip:"Dessine ou imagine le chemin vers un de tes objectifs, comme une carte, avec ses étapes et ses repères."},
+  salamandrine: {intel:'Intelligence kinesthésique', desc:"Elle pense avec son corps : chaque mouvement est une flamme. Agile, vive, elle apprend en agissant et en ressentant.", tip:"Bouge : marche, danse, étire-toi ou fabrique quelque chose de tes mains. Ton corps a des idées."},
+  grenouflute:  {intel:'Intelligence musicale', desc:"Elle entend la jungle comme une symphonie. Rythmes, sons et mélodies lui parlent… même la note qui manque encore.", tip:"Écoute vraiment un morceau, sans rien faire d'autre, ou fredonne. Cherche la note qui te manque."},
+  vulpera:      {intel:'Intelligence interpersonnelle', desc:"Elle lit les désirs dans les regards. Elle comprend les autres mieux qu'eux-mêmes ; à chacun de choisir l'usage de ce don.", tip:"Écoute quelqu'un sans préparer ta réponse. Comprendre l'autre est un don : sers-t'en pour l'aider."},
+  medusaelle:   {intel:'Intelligence intrapersonnelle', desc:"Elle porte les larmes que la mer n'a jamais versées. Elle connaît ses émotions profondes, ses limites et sa vraie nature.", tip:"Accorde-toi un moment de silence et demande-toi simplement : comment je me sens, vraiment ?"},
+  pakkameleon:  {intel:'Intelligence naturaliste', desc:"Il change de couleur avec la forêt. Il observe, reconnaît chaque plante et chaque bête, et vit en accord avec la nature.", tip:"Sors observer la nature, même un arbre ou un nuage. Remarque trois détails que tu n'avais jamais vus."},
+};
+let mode = 'destin';
+document.querySelectorAll('#modes button').forEach(b => b.onclick = () => {
+  mode = b.dataset.m;
+  document.querySelectorAll('#modes button').forEach(x => x.classList.toggle('on', x === b));
+  const intel = mode === 'intel';
+  $('#dtitle').textContent = intel ? 'Le Tirage des Intelligences' : 'Le Tirage du Destin';
+  $('#dsub').textContent = intel ? 'Huit gardiens, huit façons d\'être intelligent. Lequel veille sur toi aujourd\'hui ?' : 'Combien de cartes oses-tu réveiller ?';
+  $('#picker').style.display = intel ? 'none' : '';
+  $('#go').textContent = intel ? 'Tirer mon gardien' : 'Tirer les cartes';
+  $('#table').innerHTML = ''; $('#hint').textContent = ''; $('#intel').classList.remove('on');
+});
+function showIntel(c){
+  const x = INTEL[c.file]; if (!x) return;
+  const box = $('#intel'); box.style.setProperty('--c', teamOf(c.team).color);
+  box.innerHTML = `<small>TON INTELLIGENCE DU JOUR</small><h3>${x.intel}</h3><p>${x.desc}</p><div class="tip"><b>POUR LA CULTIVER</b>${x.tip}</div>`;
+  setTimeout(() => { box.classList.add('on'); box.scrollIntoView({behavior:'smooth', block:'nearest'}); }, 700);
+}
 $('#go').onclick = () => {
-  drawn = shuffle(CARDS).slice(0, N); revealed = 0;
-  const table = $('#table'); table.className = 'table n' + N; table.innerHTML = '';
+  const intel = mode === 'intel', n = intel ? 1 : N;
+  drawn = intel ? shuffle(CARDS.filter(c => INTEL[c.file])).slice(0, 1) : shuffle(CARDS).slice(0, n); revealed = 0;
+  $('#intel').classList.remove('on');
+  const table = $('#table'); table.className = 'table n' + n; table.innerHTML = '';
   drawn.forEach((c, i) => {
     const t = teamOf(c.team);
     const slot = document.createElement('div');
@@ -441,6 +488,7 @@ $('#go').onclick = () => {
         flip.classList.add('up'); slot.classList.add('revealed'); revealed++;
         if (navigator.vibrate) navigator.vibrate(30);
         updateHint();
+        if (mode === 'intel') showIntel(c);
       } else openLB(c);
     };
     table.appendChild(slot);
@@ -454,7 +502,7 @@ function updateHint(){
   const left = drawn.length - revealed;
   $('#hint').textContent = left > 0
     ? `Touche ${left > 1 ? 'les cartes' : 'la carte'} pour ${left > 1 ? 'les' : 'la'} révéler…`
-    : 'Le destin a parlé. Touche une carte pour la contempler.';
+    : (mode === 'intel' ? 'Ton gardien s\'est révélé. Touche la carte pour la contempler.' : 'Le destin a parlé. Touche une carte pour la contempler.');
 }
 
 /* ---------- Energy sparks background ---------- */
